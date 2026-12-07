@@ -65,7 +65,7 @@ function TripCard({ trip, onChanged }) {
     const to = trip.end_lat != null ? `${trip.end_lat},${trip.end_lon}` : from;
     Linking.openURL(
       Platform.OS === 'ios'
-        ? `http://maps.apple.com/?saddr=${from}&daddr=${to}&dirflg=d`
+        ? `https://maps.apple.com/?saddr=${from}&daddr=${to}&dirflg=d`
         : `https://www.google.com/maps/dir/?api=1&origin=${from}&destination=${to}&travelmode=driving`
     );
   };

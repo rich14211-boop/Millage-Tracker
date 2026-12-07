@@ -60,8 +60,9 @@ export default function PermissionPrimer({ visible, onContinue, onDismiss }) {
           <View style={s.privacy}>
             <Text style={[t.body, { fontWeight: '600' }]}>Your trips stay on this phone</Text>
             <Text style={[t.meta, { marginTop: 3, lineHeight: 19 }]}>
-              Routes are stored only on your device. Start and end points are sent to{' '}
-              {isIOS ? 'Apple' : 'Google'} to look up street names, nothing else.
+              Your routes are stored only on your device — Mileage has no server and never
+              uploads them. Maps and street names come from {isIOS ? 'Apple' : 'Google'}, which
+              sees the places you look up or view.
             </Text>
           </View>
         </ScrollView>
