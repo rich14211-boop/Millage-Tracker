@@ -4,6 +4,7 @@ import {
   FlatList,
   Keyboard,
   Linking,
+  Platform,
   Pressable,
   RefreshControl,
   StyleSheet,
@@ -62,7 +63,11 @@ function TripCard({ trip, onChanged }) {
   const openInMaps = () => {
     const from = `${trip.start_lat},${trip.start_lon}`;
     const to = trip.end_lat != null ? `${trip.end_lat},${trip.end_lon}` : from;
-    Linking.openURL(`http://maps.apple.com/?saddr=${from}&daddr=${to}&dirflg=d`);
+    Linking.openURL(
+      Platform.OS === 'ios'
+        ? `http://maps.apple.com/?saddr=${from}&daddr=${to}&dirflg=d`
+        : `https://www.google.com/maps/dir/?api=1&origin=${from}&destination=${to}&travelmode=driving`
+    );
   };
 
   // Labeling is a Pro feature: free users can look, but any attempt to label opens the paywall.

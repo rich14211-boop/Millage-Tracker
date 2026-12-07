@@ -1,11 +1,24 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, AppState, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { Alert, AppState, Linking, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import * as IntentLauncher from 'expo-intent-launcher';
 
 import { activeTrip, pointsForTrip, untaggedCount } from '../db';
 import { formatDuration, formatMiles } from '../geo';
-import { endCurrentTrip, isTracking, reconcile, startTracking, stopTracking } from '../tracking';
+import { endCurrentTrip, isTracking, reconcile, resumeIfWanted, startTracking, stopTracking } from '../tracking';
 import TripMap from '../TripMap';
 import { c, t } from '../theme';
+
+const isAndroid = Platform.OS === 'android';
+
+/** Samsung, Xiaomi, OnePlus and friends kill background services to save battery,
+ *  foreground service or not. Exempting the app is the only reliable fix. Opens
+ *  the system list rather than requesting the exemption directly, which Play
+ *  policy restricts. */
+const openBatterySettings = () =>
+  IntentLauncher.startActivityAsync(IntentLauncher.ActivityAction.IGNORE_BATTERY_OPTIMIZATION_SETTINGS).catch(
+    // Some OEM builds strip that screen; fall back to the app's own settings page.
+    () => Linking.openSettings()
+  );
 
 export default function StatusScreen({ onReviewPress }) {
   const [tracking, setTracking] = useState(false);
@@ -16,6 +29,7 @@ export default function StatusScreen({ onReviewPress }) {
 
   const refresh = useCallback(async () => {
     await reconcile();
+    await resumeIfWanted();
     setTracking(await isTracking());
     const active = await activeTrip();
     setTrip(active);
@@ -105,9 +119,20 @@ export default function StatusScreen({ onReviewPress }) {
         </Pressable>
       )}
 
+      {isAndroid && tracking && (
+        <Pressable style={s.battery} onPress={openBatterySettings}>
+          <Text style={[t.body, { fontWeight: '600' }]}>Stop your phone pausing Mileage</Text>
+          <Text style={[t.meta, { lineHeight: 19 }]}>
+            Some phones shut down background apps to save battery, which cuts trips short. Tap, find
+            Mileage, and set it to “Don’t optimize” or “Unrestricted”.
+          </Text>
+        </Pressable>
+      )}
+
       <Text style={s.footnote}>
-        Keep "Always" location access on, or iOS will stop waking the app once you leave it. The blue
-        status bar means a trip is being recorded.
+        {isAndroid
+          ? 'While tracking is on, a notification stays in your status bar — that’s what lets Mileage keep recording when the app is closed.'
+          : 'Keep "Always" location access on, or iOS will stop waking the app once you leave it. The blue status bar means a trip is being recorded.'}
       </Text>
     </ScrollView>
   );
@@ -148,6 +173,12 @@ const s = StyleSheet.create({
     borderRadius: 14,
     padding: 18,
     gap: 3,
+  },
+  battery: {
+    backgroundColor: c.personalSoft,
+    borderRadius: 14,
+    padding: 18,
+    gap: 4,
   },
   footnote: { ...t.meta, lineHeight: 19, paddingHorizontal: 4 },
 });

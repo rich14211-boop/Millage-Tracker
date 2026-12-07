@@ -63,8 +63,13 @@ export function ProProvider({ children }) {
     if (!pkg) return { ok: false, error: 'The subscription is unavailable right now. Check your connection and try again.' };
     try {
       const { customerInfo } = await Purchases.purchasePackage(pkg);
-      setIsPro(hasPro(customerInfo));
-      return { ok: hasPro(customerInfo) };
+      const unlocked = hasPro(customerInfo);
+      setIsPro(unlocked);
+      // Paid but no entitlement means the product isn't attached to the "pro"
+      // entitlement in RevenueCat. Say so rather than silently doing nothing.
+      return unlocked
+        ? { ok: true }
+        : { ok: false, error: 'Your purchase went through but Pro didn’t unlock. Tap “Restore purchases”, and contact support if that doesn’t fix it.' };
     } catch (e) {
       if (e?.userCancelled) return { ok: false };
       return { ok: false, error: e?.message ?? 'The purchase could not be completed.' };

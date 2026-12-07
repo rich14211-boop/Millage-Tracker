@@ -33,3 +33,7 @@ GoogleService-Info.plist
 
 # Claude Code / editor local config
 .claude/
+
+# Local environment
+.env
+.env.local
