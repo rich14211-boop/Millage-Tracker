@@ -89,4 +89,5 @@ export async function exportCsv(trips, filename, options) {
       dialogTitle: 'Export mileage',
     });
   }
-}}
+  return file.uri;
+}
