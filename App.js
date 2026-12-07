@@ -10,6 +10,8 @@ import './src/tracking';
 import StatusScreen from './src/screens/StatusScreen';
 import ReviewScreen from './src/screens/ReviewScreen';
 import ExportScreen from './src/screens/ExportScreen';
+import Paywall from './src/Paywall';
+import { ProProvider } from './src/purchases';
 import { c, t } from './src/theme';
 
 const TABS = [
@@ -23,6 +25,7 @@ export default function App() {
 
   return (
     <SafeAreaProvider>
+      <ProProvider>
       <SafeAreaView style={s.root}>
         <StatusBar barStyle="dark-content" />
 
@@ -41,6 +44,8 @@ export default function App() {
           ))}
         </View>
       </SafeAreaView>
+      <Paywall />
+      </ProProvider>
     </SafeAreaProvider>
   );
 }

@@ -88,3 +88,12 @@ export async function deleteTrip(id) {
   await db.runAsync(`DELETE FROM points WHERE trip_id = ?`, id);
   await db.runAsync(`DELETE FROM trips WHERE id = ?`, id);
 }
+
+/** Completed trips that started before the cutoff — what a free account can't see. */
+export const countTripsBefore = async (cutoffMs) => {
+  const row = await db.getFirstAsync(
+    `SELECT COUNT(*) AS n FROM trips WHERE status = 'complete' AND started_at < ?`,
+    cutoffMs
+  );
+  return row?.n ?? 0;
+};
