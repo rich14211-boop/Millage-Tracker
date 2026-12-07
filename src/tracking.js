@@ -208,8 +208,8 @@ export async function requestPermissions() {
       return {
         ok: false,
         reason:
-          'Mileage needs precise location to measure distance. Open Settings › Apps › ' +
-          'Mileage › Permissions › Location and turn on "Use precise location".',
+          'Mileage needs precise location to measure distance. In Settings, open ' +
+          'Location for Mileage and turn on "Use precise location".',
       };
     }
     // The foreground service covers background use; no "all the time" needed.
@@ -221,10 +221,20 @@ export async function requestPermissions() {
       ok: false,
       reason:
         'Trips can only be detected automatically with "Always" location access. ' +
-        'Open Settings › Privacy › Location Services and change it to Always.',
+        'In Settings, tap Location and choose Always.',
     };
   }
   return { ok: true };
+}
+
+/**
+ * True until the user has answered the system location prompt. While it's true,
+ * show the explainer (PermissionPrimer) before asking — iOS only lets an app ask
+ * once, so the first ask has to land.
+ */
+export async function needsPermissionPrimer() {
+  const fg = await Location.getForegroundPermissionsAsync();
+  return fg.status === 'undetermined' && fg.canAskAgain !== false;
 }
 
 export const isTracking = () => Location.hasStartedLocationUpdatesAsync(LOCATION_TASK);

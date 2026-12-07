@@ -2,9 +2,18 @@ import { useCallback, useEffect, useState } from 'react';
 import { Alert, AppState, Linking, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import * as IntentLauncher from 'expo-intent-launcher';
 
-import { activeTrip, pointsForTrip, untaggedCount } from '../db';
+import { activeTrip, getMeta, pointsForTrip, setMeta, untaggedCount } from '../db';
 import { formatDuration, formatMiles } from '../geo';
-import { endCurrentTrip, isTracking, reconcile, resumeIfWanted, startTracking, stopTracking } from '../tracking';
+import {
+  endCurrentTrip,
+  isTracking,
+  needsPermissionPrimer,
+  reconcile,
+  resumeIfWanted,
+  startTracking,
+  stopTracking,
+} from '../tracking';
+import PermissionPrimer from './PermissionPrimer';
 import TripMap from '../TripMap';
 import { c, t } from '../theme';
 
@@ -26,6 +35,7 @@ export default function StatusScreen({ onReviewPress }) {
   const [route, setRoute] = useState([]);
   const [pending, setPending] = useState(0);
   const [busy, setBusy] = useState(false);
+  const [primer, setPrimer] = useState(false);
 
   const refresh = useCallback(async () => {
     await reconcile();
@@ -35,6 +45,14 @@ export default function StatusScreen({ onReviewPress }) {
     setTrip(active);
     setRoute(active ? await pointsForTrip(active.id) : []);
     setPending(await untaggedCount());
+  }, []);
+
+  // First launch: introduce tracking before anything else, once.
+  useEffect(() => {
+    (async () => {
+      if ((await getMeta('primer_seen')) || !(await needsPermissionPrimer())) return;
+      setPrimer(true);
+    })();
   }, []);
 
   useEffect(() => {
@@ -47,14 +65,15 @@ export default function StatusScreen({ onReviewPress }) {
     };
   }, [refresh]);
 
-  const toggle = async (on) => {
+  const begin = async () => {
     setBusy(true);
     try {
-      if (on) {
-        const res = await startTracking();
-        if (!res.ok) Alert.alert('Cannot track trips', res.reason);
-      } else {
-        await stopTracking();
+      const res = await startTracking();
+      if (!res.ok) {
+        Alert.alert('Cannot track trips', res.reason, [
+          { text: 'Not now', style: 'cancel' },
+          { text: 'Open Settings', onPress: () => Linking.openSettings() },
+        ]);
       }
     } finally {
       setBusy(false);
@@ -62,8 +81,30 @@ export default function StatusScreen({ onReviewPress }) {
     }
   };
 
+  const toggle = async (on) => {
+    if (on && (await needsPermissionPrimer())) {
+      setPrimer(true);
+      return;
+    }
+    if (on) return begin();
+    setBusy(true);
+    try {
+      await stopTracking();
+    } finally {
+      setBusy(false);
+      refresh();
+    }
+  };
+
+  const closePrimer = (thenStart) => {
+    setPrimer(false);
+    setMeta('primer_seen', true);
+    if (thenStart) begin();
+  };
+
   return (
     <ScrollView contentContainerStyle={s.page}>
+      <PermissionPrimer visible={primer} onContinue={() => closePrimer(true)} onDismiss={() => closePrimer(false)} />
       <View style={s.switchRow}>
         <View style={{ flex: 1 }}>
           <Text style={t.title}>Automatic tracking</Text>
