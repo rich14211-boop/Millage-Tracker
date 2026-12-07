@@ -2,10 +2,10 @@
 // variables (a local .env file, or EAS environment variables for cloud builds) —
 // see .env.example.
 
-// The store identifier for the app. It can't be changed once the app is
-// published, so pick it before the first upload. Reverse-domain format, e.g.
-// com.yourcompany.mileage. The same value is used on both platforms.
-const APP_ID = process.env.APP_ID ?? 'com.yourname.mileage';
+// The store identifier (iOS bundle ID and Android package name). It can't be
+// changed once the app is published, so it's fixed here rather than read from
+// the environment, where a stray value could build the app under the wrong ID.
+const APP_ID = 'com.infernoapps.mileage';
 
 module.exports = {
   expo: {

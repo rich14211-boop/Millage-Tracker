@@ -44,10 +44,11 @@ trips that end at the edge of your driveway.
 
 All build-time settings come from environment variables — copy `.env.example` to `.env` for local
 builds, or set them as EAS environment variables for cloud builds. `app.config.js` reads them.
+The app ID, `com.infernoapps.mileage`, is fixed in `app.config.js` — it can't change after
+publishing.
 
 | Variable | What it's for |
 | --- | --- |
-| `APP_ID` | Bundle ID / package name. **Permanent once published** — choose it before the first upload. |
 | `EAS_PROJECT_ID` | Printed by `eas init`. |
 | `EXPO_PUBLIC_REVENUECAT_IOS_KEY` / `_ANDROID_KEY` | RevenueCat public SDK keys for the subscription. |
 | `GOOGLE_MAPS_ANDROID_KEY` | Maps SDK for Android. Without it, route maps on Android are blank. |
