@@ -15,10 +15,19 @@ module.exports = {
     orientation: 'portrait',
     userInterfaceStyle: 'light',
     newArchEnabled: true,
+    // Sources and generator for every icon asset: design/icon/.
+    icon: './assets/icon.png',
 
     ios: {
       supportsTablet: false,
       bundleIdentifier: APP_ID,
+      // iOS 18+ home-screen appearances. Light must be opaque (App Store rule);
+      // dark and tinted are transparent so the system can supply the backdrop.
+      icon: {
+        light: './assets/icon.png',
+        dark: './assets/ios-dark.png',
+        tinted: './assets/ios-tinted.png',
+      },
       config: {
         // The app uses only standard HTTPS, which is exempt — this skips the export
         // compliance question on every TestFlight upload.
@@ -35,6 +44,12 @@ module.exports = {
 
     android: {
       package: APP_ID,
+      adaptiveIcon: {
+        foregroundImage: './assets/adaptive-foreground.png',
+        backgroundImage: './assets/adaptive-background.png',
+        // Android 13+ themed icons.
+        monochromeImage: './assets/adaptive-monochrome.png',
+      },
       // versionCode / buildNumber are managed by EAS (appVersionSource: remote) and
       // bumped on every production build.
       permissions: [
@@ -72,6 +87,14 @@ module.exports = {
         },
       ],
       'expo-sqlite',
+      [
+        'expo-splash-screen',
+        {
+          image: './assets/splash-icon.png',
+          imageWidth: 120,
+          backgroundColor: '#F7F8FA',
+        },
+      ],
       [
         'expo-build-properties',
         {

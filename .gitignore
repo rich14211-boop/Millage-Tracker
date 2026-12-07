@@ -37,3 +37,8 @@ GoogleService-Info.plist
 # Local environment
 .env
 .env.local
+
+# Icon render output (copied into assets/)
+design/icon/*.svg
+design/icon/*.png
+!design/icon/preview.png
