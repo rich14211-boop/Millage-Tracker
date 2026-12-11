@@ -30,9 +30,30 @@ db.execSync(`
     accuracy REAL
   );
 
+  -- Small key/value store for state the background task needs between wakes.
+  CREATE TABLE IF NOT EXISTS meta (
+    key   TEXT PRIMARY KEY,
+    value TEXT
+  );
+
   CREATE INDEX IF NOT EXISTS idx_points_trip ON points (trip_id, ts);
   CREATE INDEX IF NOT EXISTS idx_trips_status ON trips (status, started_at);
 `);
+
+export async function getMeta(key) {
+  const row = await db.getFirstAsync(`SELECT value FROM meta WHERE key = ?`, key);
+  return row?.value != null ? JSON.parse(row.value) : null;
+}
+
+export const setMeta = (key, value) =>
+  value == null
+    ? db.runAsync(`DELETE FROM meta WHERE key = ?`, key)
+    : db.runAsync(
+        `INSERT INTO meta (key, value) VALUES (?, ?)
+           ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
+        key,
+        JSON.stringify(value)
+      );
 
 export const activeTrip = () =>
   db.getFirstAsync(`SELECT * FROM trips WHERE status = 'active' ORDER BY id DESC LIMIT 1`);
@@ -88,3 +109,12 @@ export async function deleteTrip(id) {
   await db.runAsync(`DELETE FROM points WHERE trip_id = ?`, id);
   await db.runAsync(`DELETE FROM trips WHERE id = ?`, id);
 }
+
+/** Completed trips that started before the cutoff — what a free account can't see. */
+export const countTripsBefore = async (cutoffMs) => {
+  const row = await db.getFirstAsync(
+    `SELECT COUNT(*) AS n FROM trips WHERE status = 'complete' AND started_at < ?`,
+    cutoffMs
+  );
+  return row?.n ?? 0;
+};

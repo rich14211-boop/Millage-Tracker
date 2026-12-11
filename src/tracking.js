@@ -1,7 +1,8 @@
+import { Platform } from 'react-native';
 import * as Location from 'expo-location';
 import * as TaskManager from 'expo-task-manager';
 
-import { db, activeTrip, lastPoint, deleteTrip } from './db';
+import { db, activeTrip, lastPoint, deleteTrip, getMeta, setMeta } from './db';
 import { haversine } from './geo';
 
 export const LOCATION_TASK = 'mileage-background-location';
@@ -23,7 +24,7 @@ const STOP_TIMEOUT_MS = 4 * 60 * 1000;
 /** ~0.3 mi. Shorter trips are discarded as noise rather than saved. */
 const MIN_TRIP_M = 480;
 
-const LOCATION_OPTIONS = {
+const IOS_OPTIONS = {
   accuracy: Location.Accuracy.High,
   // iOS drives background delivery off distance, not time.
   distanceInterval: 30,
@@ -37,13 +38,45 @@ const LOCATION_OPTIONS = {
   showsBackgroundLocationIndicator: true,
 };
 
+const ANDROID_OPTIONS = {
+  accuracy: Location.Accuracy.High,
+  distanceInterval: 30,
+  // Android also polls on a timer; don't ask for fixes faster than this.
+  timeInterval: 5000,
+  deferredUpdatesInterval: 15000,
+  // Without a foreground service Android throttles background location to a few
+  // fixes an hour — useless for mileage. A user-started foreground service keeps
+  // full-rate location for as long as it runs, using only "while in use"
+  // permission, so the app never needs ACCESS_BACKGROUND_LOCATION (and the
+  // stricter Play Store declaration that comes with it).
+  foregroundService: {
+    notificationTitle: 'Mileage is watching for drives',
+    notificationBody: 'Trips are recorded automatically. Turn tracking off in the app to stop.',
+    notificationColor: '#0F766E',
+    // Keep tracking after the app is swiped away from recents.
+    killServiceOnDestroy: false,
+  },
+};
+
+const LOCATION_OPTIONS = Platform.OS === 'android' ? ANDROID_OPTIONS : IOS_OPTIONS;
+
+/** Remembers that the user turned tracking on, so we can restart it if the OS
+ *  killed it (Android reboot, force stop) the next time the app opens. */
+const WANT_TRACKING_KEY = 'want_tracking';
+/** Last fix seen while no trip was open — used to derive speed when the device
+ *  doesn't report one. */
+const IDLE_FIX_KEY = 'idle_fix';
+
 // --- Trip state machine -----------------------------------------------------
 
 function speedOf(loc, previous, ts) {
   const reported = loc.coords.speed;
-  if (reported != null && reported >= 0) return reported;
+  if (reported != null && reported > 0) return reported;
 
-  // iOS sometimes reports -1 for speed. Fall back to distance over time.
+  // No usable speed: iOS sometimes reports -1, and Android reports 0 whenever the
+  // fix came without one (e.g. from Wi-Fi or cell). Fall back to distance over
+  // time — but only when the hop is bigger than the GPS error on both ends, so a
+  // jittery fix while parked can't masquerade as driving.
   if (previous) {
     const seconds = (ts - previous.ts) / 1000;
     if (seconds > 0.5) {
@@ -51,7 +84,8 @@ function speedOf(loc, previous, ts) {
         { lat: previous.lat, lon: previous.lon },
         { lat: loc.coords.latitude, lon: loc.coords.longitude }
       );
-      return d / seconds;
+      const noise = Math.max(MIN_POINT_M, (previous.accuracy ?? 0) + (loc.coords.accuracy ?? 0));
+      if (d > noise) return d / seconds;
     }
   }
   return 0;
@@ -131,9 +165,16 @@ async function ingest(loc) {
   }
 
   // No trip open. Only start one once we're clearly driving, so walking to the
-  // mailbox doesn't turn into a logged trip.
-  if (speedOf(loc, null, ts) >= START_SPEED_MPS) {
+  // mailbox doesn't turn into a logged trip. Compare against the last idle fix
+  // (if recent) so devices that don't report speed can still start a trip.
+  const idle = await getMeta(IDLE_FIX_KEY);
+  const recentIdle = idle && ts - idle.ts > 0 && ts - idle.ts < 2 * 60 * 1000 ? idle : null;
+
+  if (speedOf(loc, recentIdle, ts) >= START_SPEED_MPS) {
+    await setMeta(IDLE_FIX_KEY, null);
     await openTrip(ts, lat, lon);
+  } else {
+    await setMeta(IDLE_FIX_KEY, { ts, lat, lon, accuracy: accuracy ?? null });
   }
 }
 
@@ -161,16 +202,39 @@ export async function requestPermissions() {
   if (fg.status !== 'granted') {
     return { ok: false, reason: 'Location access is off. Turn it on in Settings to track trips.' };
   }
+  if (Platform.OS === 'android') {
+    // Approximate location makes every trip wrong by hundreds of metres.
+    if (fg.android?.accuracy === 'coarse') {
+      return {
+        ok: false,
+        reason:
+          'Mileage needs precise location to measure distance. In Settings, open ' +
+          'Location for Mileage and turn on "Use precise location".',
+      };
+    }
+    // The foreground service covers background use; no "all the time" needed.
+    return { ok: true };
+  }
   const bg = await Location.requestBackgroundPermissionsAsync();
   if (bg.status !== 'granted') {
     return {
       ok: false,
       reason:
         'Trips can only be detected automatically with "Always" location access. ' +
-        'Open Settings › Privacy › Location Services and change it to Always.',
+        'In Settings, tap Location and choose Always.',
     };
   }
   return { ok: true };
+}
+
+/**
+ * True until the user has answered the system location prompt. While it's true,
+ * show the explainer (PermissionPrimer) before asking — iOS only lets an app ask
+ * once, so the first ask has to land.
+ */
+export async function needsPermissionPrimer() {
+  const fg = await Location.getForegroundPermissionsAsync();
+  return fg.status === 'undetermined' && fg.canAskAgain !== false;
 }
 
 export const isTracking = () => Location.hasStartedLocationUpdatesAsync(LOCATION_TASK);
@@ -182,10 +246,29 @@ export async function startTracking() {
   if (!(await isTracking())) {
     await Location.startLocationUpdatesAsync(LOCATION_TASK, LOCATION_OPTIONS);
   }
+  await setMeta(WANT_TRACKING_KEY, true);
   return { ok: true };
 }
 
+/**
+ * If the user had tracking on but the OS stopped it (a reboot, a force stop, an
+ * aggressive battery manager), start it again. Call on app launch/foreground —
+ * never from the background, where Android won't allow a foreground service to
+ * start.
+ */
+export async function resumeIfWanted() {
+  if (!(await getMeta(WANT_TRACKING_KEY)) || (await isTracking())) return;
+  const perms = await Location.getForegroundPermissionsAsync();
+  if (perms.status !== 'granted') return;
+  try {
+    await Location.startLocationUpdatesAsync(LOCATION_TASK, LOCATION_OPTIONS);
+  } catch (e) {
+    console.warn('[mileage] could not resume tracking:', e?.message);
+  }
+}
+
 export async function stopTracking() {
+  await setMeta(WANT_TRACKING_KEY, null);
   if (await isTracking()) {
     await Location.stopLocationUpdatesAsync(LOCATION_TASK);
   }
@@ -200,7 +283,7 @@ export async function endCurrentTrip() {
 }
 
 /**
- * While the car sits parked, iOS stops delivering fixes — so nothing arrives to
+ * While the car sits parked, the OS stops delivering fixes — so nothing arrives to
  * trigger the idle timeout and the trip stays open. Call this whenever the app
  * comes to the foreground to close out anything that has gone stale.
  */

@@ -11,8 +11,9 @@ const toCoord = (p) => ({ latitude: p.lat, longitude: p.lon });
  * start and an end pin. Shared by the Review tab (a finished trip) and the
  * Track tab (the trip in progress, with `showUser` on to draw the blue dot).
  *
- * No `provider` prop, so iOS uses Apple Maps — no API key, no billing. A
- * Google Maps key would be needed here only for Android.
+ * PROVIDER_DEFAULT means Apple Maps on iOS (no key, no billing) and Google Maps
+ * on Android, which needs GOOGLE_MAPS_ANDROID_KEY set at build time — see
+ * app.config.js. Without it the Android map renders blank grey.
  */
 export default function TripMap({
   points = [],

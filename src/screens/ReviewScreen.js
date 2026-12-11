@@ -2,7 +2,9 @@ import { useCallback, useEffect, useState } from 'react';
 import {
   Alert,
   FlatList,
+  Keyboard,
   Linking,
+  Platform,
   Pressable,
   RefreshControl,
   StyleSheet,
@@ -12,7 +14,9 @@ import {
 } from 'react-native';
 import * as Location from 'expo-location';
 
-import { classifyTrip, deleteTrip, pointsForTrip, setTripLabels, taggedTrips, untaggedTrips } from '../db';
+import { classifyTrip, countTripsBefore, deleteTrip, pointsForTrip, setTripLabels, taggedTrips, untaggedTrips } from '../db';
+import { FREE_HISTORY_DAYS } from '../config';
+import { usePro } from '../purchases';
 import { formatDuration, formatMiles } from '../geo';
 import TripMap from '../TripMap';
 import { c, t } from '../theme';
@@ -45,6 +49,7 @@ async function backfillLabels(trips, onDone) {
 }
 
 function TripCard({ trip, onChanged }) {
+  const { isPro, showPaywall } = usePro();
   const [purpose, setPurpose] = useState(trip.purpose ?? '');
   const [showMap, setShowMap] = useState(false);
   const [route, setRoute] = useState(null);
@@ -58,10 +63,18 @@ function TripCard({ trip, onChanged }) {
   const openInMaps = () => {
     const from = `${trip.start_lat},${trip.start_lon}`;
     const to = trip.end_lat != null ? `${trip.end_lat},${trip.end_lon}` : from;
-    Linking.openURL(`http://maps.apple.com/?saddr=${from}&daddr=${to}&dirflg=d`);
+    Linking.openURL(
+      Platform.OS === 'ios'
+        ? `https://maps.apple.com/?saddr=${from}&daddr=${to}&dirflg=d`
+        : `https://www.google.com/maps/dir/?api=1&origin=${from}&destination=${to}&travelmode=driving`
+    );
   };
 
-  const choose = (category) => classifyTrip(trip.id, category, purpose.trim() || null).then(onChanged);
+  // Labeling is a Pro feature: free users can look, but any attempt to label opens the paywall.
+  const choose = (category) => {
+    if (!isPro) return showPaywall('label');
+    return classifyTrip(trip.id, category, purpose.trim() || null).then(onChanged);
+  };
 
   const confirmDelete = () =>
     Alert.alert('Delete this trip?', 'It will be removed from your records for good.', [
@@ -125,7 +138,13 @@ function TripCard({ trip, onChanged }) {
         style={s.input}
         value={purpose}
         onChangeText={setPurpose}
-        onBlur={() => trip.category && choose(trip.category)}
+        onFocus={() => {
+          if (!isPro) {
+            Keyboard.dismiss();
+            showPaywall('label');
+          }
+        }}
+        onBlur={() => isPro && trip.category && choose(trip.category)}
         placeholder="Purpose — client visit, site inspection…"
         placeholderTextColor={c.inkSoft}
         returnKeyType="done"
@@ -155,17 +174,26 @@ function TripCard({ trip, onChanged }) {
 export default function ReviewScreen() {
   const [trips, setTrips] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [hidden, setHidden] = useState(0);
+  const { isPro, showPaywall } = usePro();
+
+  const fetchTrips = useCallback(async () => {
+    const all = [...(await untaggedTrips()), ...(await taggedTrips())];
+    if (isPro) return { shown: all, hidden: 0 };
+    const cutoff = Date.now() - FREE_HISTORY_DAYS * 24 * 60 * 60 * 1000;
+    return { shown: all.filter((x) => x.started_at >= cutoff), hidden: await countTripsBefore(cutoff) };
+  }, [isPro]);
 
   const load = useCallback(async () => {
     setLoading(true);
-    const untagged = await untaggedTrips();
-    const tagged = await taggedTrips();
-    setTrips([...untagged, ...tagged]);
+    const first = await fetchTrips();
+    setTrips(first.shown);
+    setHidden(first.hidden);
     setLoading(false);
-    backfillLabels(untagged, async () => {
-      setTrips([...(await untaggedTrips()), ...(await taggedTrips())]);
+    backfillLabels(first.shown.filter((x) => x.category == null), async () => {
+      setTrips((await fetchTrips()).shown);
     });
-  }, []);
+  }, [fetchTrips]);
 
   useEffect(() => {
     load();
@@ -179,6 +207,18 @@ export default function ReviewScreen() {
       keyboardShouldPersistTaps="handled"
       refreshControl={<RefreshControl refreshing={loading} onRefresh={load} />}
       renderItem={({ item }) => <TripCard trip={item} onChanged={load} />}
+      ListFooterComponent={
+        hidden > 0 ? (
+          <Pressable style={s.locked} onPress={() => showPaywall('history')}>
+            <Text style={[t.body, { fontWeight: '600' }]}>
+              {hidden} older {hidden === 1 ? 'trip is' : 'trips are'} hidden
+            </Text>
+            <Text style={[t.meta, { marginTop: 4 }]}>
+              Free accounts show the last {FREE_HISTORY_DAYS} days. Tap to unlock your full history.
+            </Text>
+          </Pressable>
+        ) : null
+      }
       ListEmptyComponent={
         <View style={s.empty}>
           <Text style={t.title}>No trips yet</Text>
@@ -230,5 +270,13 @@ const s = StyleSheet.create({
   },
   discard: { paddingVertical: 11, paddingHorizontal: 14, alignItems: 'center', justifyContent: 'center' },
   btnText: { fontSize: 14, fontWeight: '600' },
+  locked: {
+    backgroundColor: c.surface,
+    borderRadius: 14,
+    padding: 16,
+    borderWidth: 1,
+    borderColor: c.hairline,
+    borderStyle: 'dashed',
+  },
   empty: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 40 },
 });

@@ -4,6 +4,7 @@ import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 
 import { tripsBetween } from '../db';
 import { metersToMiles } from '../geo';
 import { exportCsv } from '../csv';
+import { usePro } from '../purchases';
 import { c, t } from '../theme';
 
 const startOfMonth = (d) => new Date(d.getFullYear(), d.getMonth(), 1).getTime();
@@ -26,6 +27,7 @@ export default function ExportScreen() {
   const [businessOnly, setBusinessOnly] = useState(false);
   const [rate, setRate] = useState('0.70');
   const [trips, setTrips] = useState([]);
+  const { isPro, showPaywall } = usePro();
 
   const load = useCallback(async () => {
     const rows = await tripsBetween(selected.from, selected.to);
@@ -45,6 +47,7 @@ export default function ExportScreen() {
   const parsedRate = parseFloat(rate);
 
   const run = async () => {
+    if (!isPro) return showPaywall('export');
     if (!trips.length) {
       Alert.alert('Nothing to export', 'No trips fall inside this date range.');
       return;
@@ -123,7 +126,9 @@ export default function ExportScreen() {
       </Pressable>
 
       <Pressable style={s.export} onPress={run}>
-        <Text style={s.exportText}>Export {trips.length} trips as CSV</Text>
+        <Text style={s.exportText}>
+          {isPro ? `Export ${trips.length} trips as CSV` : 'Unlock export with Pro'}
+        </Text>
       </Pressable>
 
       <Text style={[t.meta, { paddingHorizontal: 4, lineHeight: 19 }]}>
