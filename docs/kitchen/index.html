@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kitchen conversion chart</title>
+<meta name="theme-color" content="#16261d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Kitchen">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: dark-green masthead, sticky tab bar, one card per task; tables mirror the printed chart. */
+:root{
+  --ink:#16261d; --paper:#f3f4ee; --card:#ffffff; --line:#dde2d4; --stripe:#f2f4ec;
+  --text:#16261d; --muted:#5d6a60; --head:#16261d; --headtext:#f3f4ee;
+  --vol:#b8391f; --dry:#a8731a; --wt:#2f6f4f; --wet:#2b5aa0; --focus:#2b5aa0; --tile:#eef0e6;
+  --display:"Space Grotesk",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --paper:#0f1612; --card:#17211b; --line:#2a382f; --stripe:#1c2921; --text:#e6ebe2; --muted:#9aa89d;
+    --head:#0a100c; --headtext:#e6ebe2; --vol:#ee7b5f; --dry:#e0a94a; --wt:#6bc191; --wet:#7ba6e6; --focus:#7ba6e6; --tile:#1c2921;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#0f1612; --card:#17211b; --line:#2a382f; --stripe:#1c2921; --text:#e6ebe2; --muted:#9aa89d;
+  --head:#0a100c; --headtext:#e6ebe2; --vol:#ee7b5f; --dry:#e0a94a; --wt:#6bc191; --wet:#7ba6e6; --focus:#7ba6e6; --tile:#1c2921;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--paper);color:var(--text);font-family:var(--display);font-size:16px;line-height:1.45;-webkit-text-size-adjust:100%}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.wrap{max-width:980px;margin:0 auto;padding:0 16px}
+
+header.mast{background:var(--head);color:var(--headtext);padding:calc(22px + env(safe-area-inset-top)) 0 18px}
+.eyebrow{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#e9926f;font-weight:600}
+h1{margin:4px 0 0;font-size:clamp(26px,6vw,38px);line-height:1.1;font-weight:700;text-wrap:balance}
+.mast p{margin:6px 0 0;font-size:14px;opacity:.75;max-width:52ch}
+
+nav.tabs{position:sticky;top:0;z-index:5;background:var(--head);border-top:1px solid rgba(255,255,255,.08)}
+.tabs .wrap{display:flex;gap:4px;overflow-x:auto}
+.tabs button{background:none;border:0;border-bottom:3px solid transparent;color:var(--headtext);opacity:.7;padding:12px 14px;font-weight:600;font-size:15px;cursor:pointer;white-space:nowrap}
+.tabs button[aria-selected="true"]{opacity:1;border-bottom-color:#e9926f}
+.tabs button:hover{opacity:1}
+
+main{padding:20px 0 48px}
+section.panel[hidden]{display:none}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px}
+.stack{display:flex;flex-direction:column;gap:16px}
+
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:8px 16px;cursor:pointer;font-weight:600;font-size:14px}
+.seg button[aria-pressed="true"]{background:var(--ink);color:#f3f4ee;border-color:var(--ink)}
+:root[data-theme="dark"] .seg button[aria-pressed="true"]{background:#e6ebe2;color:#0f1612;border-color:#e6ebe2}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .seg button[aria-pressed="true"]{background:#e6ebe2;color:#0f1612;border-color:#e6ebe2}}
+
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
+.row.three{grid-template-columns:1.2fr 1fr}
+.field label{display:block;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600;margin-bottom:6px}
+.field input,.field select{width:100%;height:48px;border:1px solid var(--line);border-radius:10px;background:var(--paper);padding:0 12px;font-size:18px;font-weight:600}
+.field select{font-size:16px;appearance:auto}
+.swap{display:flex;align-items:flex-end}
+.swap button{height:48px;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:0 14px;cursor:pointer;font-weight:600}
+
+.result{margin-top:18px;background:var(--head);color:var(--headtext);border-radius:12px;padding:18px}
+.result .eq{font-size:14px;opacity:.7}
+.result .big{font-size:clamp(30px,8vw,46px);font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.result .big small{font-size:.45em;font-weight:600;opacity:.8;margin-left:6px}
+.result .approx{margin-top:6px;font-size:15px;color:#f3c9b8}
+.err{color:var(--vol);font-weight:600;font-size:14px;margin-top:8px;min-height:20px}
+
+h2{font-size:15px;letter-spacing:.06em;text-transform:uppercase;margin:22px 0 10px;color:var(--muted)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.chip{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:10px 12px;text-align:left;cursor:pointer}
+.chip .u{font-size:12px;color:var(--muted);font-weight:600;letter-spacing:.04em}
+.chip .v{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.chip .f{font-size:12px;color:var(--muted)}
+.chip[aria-pressed="true"]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.note{font-size:13px;color:var(--muted);margin:12px 0 0}
+
+/* chart tab */
+.jump{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+.jump a{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600;color:var(--text);text-decoration:none}
+.charts{display:grid;grid-template-columns:1fr;gap:22px}
+@media (min-width:820px){.charts{grid-template-columns:1fr 1fr;align-items:start}.charts .full{grid-column:1/-1}}
+.sec h3{display:flex;align-items:center;gap:10px;margin:0 0 10px;font-size:19px;font-weight:700;scroll-margin-top:64px}
+.tag{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#fff;border-radius:4px;padding:3px 7px;font-weight:700;white-space:nowrap}
+.tag.vol{background:var(--vol)}.tag.dry{background:var(--dry)}.tag.wt{background:var(--wt)}.tag.wet{background:var(--wet)}.tag.oven{background:var(--vol)}.tag.met{background:var(--wet)}
+:root[data-theme="dark"] .tag{color:#0f1612}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .tag{color:#0f1612}}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+th{background:var(--head);color:var(--headtext);text-align:left;font-size:11px;letter-spacing:.08em;text-transform:uppercase;padding:10px 12px;white-space:nowrap}
+td{padding:9px 12px;white-space:nowrap}
+tbody tr:nth-child(even){background:var(--stripe)}
+td:first-child{font-weight:700}
+.oven{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px}
+.oven div{background:var(--tile);border-radius:8px;padding:10px 12px}
+.oven b{display:block;font-size:17px}.oven span{font-size:12px;color:var(--muted)}
+.formulas{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+.formulas div{background:var(--tile);border-radius:8px;padding:12px}
+.formulas h4{margin:0 0 6px;font-size:11px;letter-spacing:.1em;text-transform:uppercase}
+.formulas p{margin:2px 0;font-size:14px}
+.tips{border:1.5px dashed var(--vol);border-radius:10px;padding:14px;font-size:14px;display:grid;gap:8px}
+.tips p{margin:0}
+footer{font-size:12px;color:var(--muted);padding-bottom:28px}
+@media (max-width:420px){.row,.row.three{grid-template-columns:1fr}.swap{align-items:stretch}.swap button{width:100%}}
+@media (prefers-reduced-motion:no-preference){.chip,.seg button{transition:background .12s,border-color .12s}}
+</style>
+</head>
+<body>
+<header class="mast">
+  <div class="wrap">
+    <div class="eyebrow">Cooking &amp; baking</div>
+    <h1>Kitchen Conversion Chart</h1>
+    <p>US ↔ metric for volume, weight and oven temperatures. Type an amount, or look it up in the charts.</p>
+  </div>
+</header>
+
+<nav class="tabs" aria-label="Sections">
+  <div class="wrap" role="tablist">
+    <button role="tab" id="t-convert" aria-controls="p-convert" aria-selected="true" data-tab="convert">Convert</button>
+    <button role="tab" id="t-ingredients" aria-controls="p-ingredients" aria-selected="false" data-tab="ingredients">Ingredients</button>
+    <button role="tab" id="t-charts" aria-controls="p-charts" aria-selected="false" data-tab="charts">Charts</button>
+  </div>
+</nav>
+
+<main class="wrap">
+
+<!-- CONVERT -->
+<section class="panel" id="p-convert" role="tabpanel" aria-labelledby="t-convert">
+  <div class="card">
+    <div class="seg" id="cat" role="group" aria-label="What are you measuring?">
+      <button type="button" data-cat="volume" aria-pressed="true">Volume</button>
+      <button type="button" data-cat="weight" aria-pressed="false">Weight</button>
+      <button type="button" data-cat="temp" aria-pressed="false">Oven temp</button>
+    </div>
+    <div class="row three">
+      <div class="field"><label for="c-val">Amount</label><input id="c-val" type="text" inputmode="decimal" autocomplete="off" value="1"></div>
+      <div class="field"><label for="c-from">From</label><select id="c-from"></select></div>
+    </div>
+    <div class="row three">
+      <div class="swap"><button type="button" id="c-swap">⇅ Swap units</button></div>
+      <div class="field"><label for="c-to">To</label><select id="c-to"></select></div>
+    </div>
+    <div class="err" id="c-err" role="alert"></div>
+    <div class="result" aria-live="polite">
+      <div class="eq" id="c-eq"></div>
+      <div class="big" id="c-out"></div>
+      <div class="approx" id="c-approx"></div>
+    </div>
+    <p class="note" id="c-hint">You can type fractions, like 1 1/2 or 3/4.</p>
+  </div>
+  <h2>Same amount in every unit</h2>
+  <div class="grid" id="c-all"></div>
+</section>
+
+<!-- INGREDIENTS -->
+<section class="panel" id="p-ingredients" role="tabpanel" aria-labelledby="t-ingredients" hidden>
+  <div class="card">
+    <div class="row three" style="margin-top:0">
+      <div class="field"><label for="i-ing">Ingredient</label><select id="i-ing"></select></div>
+      <div class="field"><label for="i-val">Amount</label><input id="i-val" type="text" inputmode="decimal" autocomplete="off" value="1"></div>
+    </div>
+    <div class="row three">
+      <div class="field"><label for="i-unit">Measured in</label><select id="i-unit"></select></div>
+      <div></div>
+    </div>
+    <div class="err" id="i-err" role="alert"></div>
+    <div class="result" aria-live="polite">
+      <div class="eq" id="i-eq"></div>
+      <div class="big" id="i-out"></div>
+      <div class="approx" id="i-approx"></div>
+    </div>
+    <p class="note">Weights are approximate. For exact baking, a kitchen scale beats cups. 1 large egg ≈ 50 g.</p>
+  </div>
+  <h2>Same amount, every way</h2>
+  <div class="grid" id="i-all"></div>
+</section>
+
+<!-- CHARTS -->
+<section class="panel" id="p-charts" role="tabpanel" aria-labelledby="t-charts" hidden>
+  <div class="jump" id="jump"></div>
+  <div class="charts" id="charts"></div>
+</section>
+
+</main>
+<div class="wrap"><footer>Weights and conversions are rounded kitchen values. 1 cup = 237 mL, 1 fl oz = 29.6 mL, 1 oz = 28.35 g.</footer></div>
+
+<script>
+(function(){
+"use strict";
+var $=function(s){return document.querySelector(s)};
+
+/* ---------- helpers ---------- */
+function parse(s,neg){
+  s=String(s).trim().replace(",",".");
+  if(!s) return NaN;
+  var sign=1;
+  if(neg&&s.charAt(0)==="-"){sign=-1;s=s.slice(1).trim();}
+  var m=s.match(/^(\d+)\s+(\d+)\/(\d+)$/);
+  if(m) return sign*(+m[1]+ +m[2]/+m[3]);
+  m=s.match(/^(\d+)\/(\d+)$/);
+  if(m) return +m[2]?sign*(+m[1]/+m[2]):NaN;
+  return /^(\d+\.?\d*|\.\d+)$/.test(s)?sign*parseFloat(s):NaN;
+}
+function fmt(n){
+  if(!isFinite(n)) return "–";
+  var a=Math.abs(n),d=a>=100?0:a>=10?1:a>=1?2:3;
+  if(a===0) return "0";
+  return Number(n.toFixed(d)).toLocaleString(undefined,{maximumFractionDigits:d});
+}
+var FR=[[0,""],[1/8,"1/8"],[1/4,"1/4"],[1/3,"1/3"],[3/8,"3/8"],[1/2,"1/2"],[5/8,"5/8"],[2/3,"2/3"],[3/4,"3/4"],[7/8,"7/8"],[1,""]];
+function cupsText(c){
+  if(!isFinite(c)||c<1/16||c>64) return "";
+  var whole=Math.floor(c),f=c-whole,best=FR[0],bd=9;
+  FR.forEach(function(x){var d=Math.abs(f-x[0]);if(d<bd){bd=d;best=x;}});
+  if(best[0]===1){whole+=1;best=FR[0];}
+  if(whole===0&&best[0]===0) return "";
+  var t=(whole?whole+" ":"")+best[1];
+  t=t.trim();
+  var plural=(whole>1||(whole===1&&best[1]))?"cups":"cup";
+  return (bd>0.01?"about ":"")+t+" "+plural;
+}
+
+/* ---------- units (mL per unit, grams per unit) ---------- */
+var VOL={tsp:["tsp",5],tbsp:["Tbsp",15],floz:["fl oz",29.6],cup:["cup",237],pint:["pint",473],quart:["quart",946],gallon:["gallon",3785],ml:["mL",1],l:["L",1000]};
+var WT={oz:["oz",28.35],lb:["lb",453.6],g:["g",1],kg:["kg",1000]};
+var CATS={
+  volume:{units:VOL,def:["cup","ml"],hint:"You can type fractions, like 1 1/2 or 3/4."},
+  weight:{units:WT,def:["oz","g"],hint:"1 oz = 28.35 g. 1 lb = 16 oz."},
+  temp:{units:{f:["°F"],c:["°C"]},def:["f","c"],hint:"Oven temperatures. Negative values are fine."}
+};
+var cat="volume";
+
+function convert(cat,v,from,to){
+  if(cat==="temp"){
+    if(from===to) return v;
+    return from==="f"?(v-32)*5/9:v*9/5+32;
+  }
+  var u=CATS[cat].units;
+  return v*u[from][1]/u[to][1];
+}
+function opts(sel,units,val){
+  sel.innerHTML="";
+  Object.keys(units).forEach(function(k){
+    var o=document.createElement("option");o.value=k;o.textContent=units[k][0];sel.appendChild(o);
+  });
+  sel.value=val;
+}
+function setCat(c){
+  cat=c;
+  document.querySelectorAll("#cat button").forEach(function(b){b.setAttribute("aria-pressed",b.dataset.cat===c?"true":"false");});
+  var d=CATS[c];
+  opts($("#c-from"),d.units,d.def[0]);opts($("#c-to"),d.units,d.def[1]);
+  $("#c-val").value=c==="temp"?"350":"1";
+  $("#c-hint").textContent=d.hint;
+  renderConvert();
+}
+function renderConvert(){
+  var from=$("#c-from").value,to=$("#c-to").value,d=CATS[cat];
+  var raw=$("#c-val").value,v=parse(raw,cat==="temp");
+  var all=$("#c-all");
+  if(isNaN(v)){
+    $("#c-err").textContent=raw.trim()?"Enter a number, like 2, 0.5 or 1 1/2.":"";
+    $("#c-eq").textContent="";$("#c-out").textContent="–";$("#c-approx").textContent="";all.innerHTML="";return;
+  }
+  $("#c-err").textContent="";
+  var r=convert(cat,v,from,to);
+  $("#c-eq").textContent=fmt(v)+" "+d.units[from][0]+" =";
+  $("#c-out").innerHTML=fmt(r)+"<small>"+d.units[to][0]+"</small>";
+  $("#c-approx").textContent=(cat==="volume"&&to==="cup")?cupsText(r):"";
+  all.innerHTML="";
+  Object.keys(d.units).forEach(function(k){
+    var x=convert(cat,v,from,k);
+    var b=document.createElement("button");b.type="button";b.className="chip";
+    b.setAttribute("aria-pressed",k===to?"true":"false");
+    var extra=(cat==="volume"&&k==="cup")?cupsText(x):"";
+    b.innerHTML='<div class="u">'+d.units[k][0].toUpperCase()+'</div><div class="v">'+fmt(x)+'</div>'+(extra?'<div class="f">'+extra+'</div>':"");
+    b.addEventListener("click",function(){$("#c-to").value=k;renderConvert();});
+    all.appendChild(b);
+  });
+}
+
+/* ---------- ingredients (grams per cup) ---------- */
+var DRY=[["All-purpose flour",125],["Whole wheat flour",120],["Granulated sugar",200],["Brown sugar, packed",213],["Powdered sugar",120],["Cocoa powder",85],["Rolled oats",90],["White rice, uncooked",185],["Chocolate chips",170]];
+var WET=[["Water",237],["Milk",240],["Heavy cream",235],["Vegetable oil",218],["Butter",227],["Sour cream / yogurt",227],["Honey / molasses",340],["Maple syrup",312]];
+var ING=DRY.concat(WET);
+var IU={cup:"cups",tbsp:"Tbsp",tsp:"tsp",g:"grams",oz:"ounces"};
+(function(){
+  var s=$("#i-ing");
+  [["Dry",DRY,0],["Wet",WET,DRY.length]].forEach(function(g){
+    var og=document.createElement("optgroup");og.label=g[0];
+    g[1].forEach(function(x,i){var o=document.createElement("option");o.value=g[2]+i;o.textContent=x[0];og.appendChild(o);});
+    s.appendChild(og);
+  });
+  var u=$("#i-unit");
+  Object.keys(IU).forEach(function(k){var o=document.createElement("option");o.value=k;o.textContent=IU[k];u.appendChild(o);});
+})();
+function renderIng(){
+  var ing=ING[+$("#i-ing").value],gpc=ing[1],unit=$("#i-unit").value;
+  var raw=$("#i-val").value,v=parse(raw,false),all=$("#i-all");
+  if(isNaN(v)){
+    $("#i-err").textContent=raw.trim()?"Enter a number, like 2, 0.5 or 1 1/2.":"";
+    $("#i-eq").textContent="";$("#i-out").textContent="–";$("#i-approx").textContent="";all.innerHTML="";return;
+  }
+  $("#i-err").textContent="";
+  var g=unit==="cup"?v*gpc:unit==="tbsp"?v/16*gpc:unit==="tsp"?v/48*gpc:unit==="g"?v:v*28.35;
+  var out={cup:g/gpc,tbsp:g/gpc*16,tsp:g/gpc*48,g:g,oz:g/28.35};
+  var show=(unit==="g"||unit==="oz")?"cup":"g";
+  var showLabel=show==="cup"?"cups":"g";
+  $("#i-eq").textContent=fmt(v)+" "+IU[unit]+" of "+ing[0].toLowerCase()+" =";
+  $("#i-out").innerHTML=fmt(out[show])+"<small>"+showLabel+"</small>";
+  $("#i-approx").textContent=show==="cup"?cupsText(out.cup):(unit!=="oz"?fmt(out.oz)+" oz":"");
+  all.innerHTML="";
+  ["cup","tbsp","tsp","g","oz"].forEach(function(k){
+    var b=document.createElement("div");b.className="chip";b.style.cursor="default";
+    var extra=k==="cup"?cupsText(out.cup):"";
+    b.innerHTML='<div class="u">'+IU[k].toUpperCase()+'</div><div class="v">'+fmt(out[k])+'</div>'+(extra?'<div class="f">'+extra+'</div>':"");
+    all.appendChild(b);
+  });
+}
+
+/* ---------- charts (from the printed chart) ---------- */
+var T=[
+ {id:"cups",tag:["vol","Volume"],title:"US cups → metric",head:["Cup","Fl oz","Tbsp","Tsp","mL"],rows:[
+  ["1","8","16","48","240"],["3/4","6","12","36","180"],["2/3","5 1/3","10 Tbsp + 2 tsp","32","160"],["1/2","4","8","24","120"],
+  ["1/3","2 2/3","5 Tbsp + 1 tsp","16","80"],["1/4","2","4","12","60"],["1/8","1","2","6","30"],["1/16","1/2","1","3","15"]]},
+ {id:"dry",tag:["dry","Dry"],title:"1 cup weighs (g & oz)",head:["Ingredient","Grams","Ounces"],rows:[
+  ["All-purpose flour","125 g","4.4 oz"],["Whole wheat flour","120 g","4.2 oz"],["Granulated sugar","200 g","7 oz"],["Brown sugar, packed","213 g","7.5 oz"],
+  ["Powdered sugar","120 g","4.2 oz"],["Cocoa powder","85 g","3 oz"],["Rolled oats","90 g","3.2 oz"],["White rice, uncooked","185 g","6.5 oz"],["Chocolate chips","170 g","6 oz"]]},
+ {id:"spoons",tag:["vol","Volume"],title:"US spoons → metric",head:["Measure","Equals","Metric"],rows:[
+  ["Pinch","about 1/16 tsp","0.3 mL"],["1/4 tsp","","1.25 mL"],["1/2 tsp","","2.5 mL"],["1 tsp","1/3 Tbsp","5 mL"],["1 Tbsp","3 tsp · 1/2 fl oz","15 mL"]]},
+ {id:"wet",tag:["wet","Wet"],title:"1 cup weighs (g & oz)",head:["Ingredient","Grams","Ounces"],rows:[
+  ["Water","237 g","8.4 oz"],["Milk","240 g","8.5 oz"],["Heavy cream","235 g","8.3 oz"],["Vegetable oil","218 g","7.7 oz"],
+  ["Butter (2 sticks)","227 g","8 oz"],["Sour cream / yogurt","227 g","8 oz"],["Honey / molasses","340 g","12 oz"],["Maple syrup","312 g","11 oz"]]},
+ {id:"ounces",tag:["wt","Weight"],title:"US ounces → grams",head:["US","Metric"],rows:[
+  ["1 oz","28 g"],["4 oz (1/4 lb)","113 g"],["8 oz (1/2 lb)","227 g"],["16 oz (1 lb)","454 g"],["3.5 oz","100 g"],["2.2 lb","1 kg"]]},
+ {id:"oven",custom:"oven",tag:["vol","Oven"],title:"°F ↔ °C",data:[[250,120],[300,150],[325,165],[350,175],[375,190],[400,200],[425,220],[450,230]]},
+ {id:"liquid",full:true,tag:["wet","Liquid"],title:"Gallons, quarts, pints & cups ↔ metric",head:["Amount","Gallons","Quarts","Pints","Cups","Fl oz","Metric"],rows:[
+  ["1 gallon","1","4","8","16","128","3.79 L"],["1/2 gallon","1/2","2","4","8","64","1.89 L"],["1 quart","1/4","1","2","4","32","946 mL"],["1 pint","1/8","1/2","1","2","16","473 mL"],
+  ["1 cup","1/16","1/4","1/2","1","8","237 mL"],["1 liter","0.26","1.06","2.11","4.23","33.8","1 L"],["2 liters","0.53","2.11","4.23","8.45","67.6","2 L"],["4 liters","1.06","4.23","8.45","16.9","135","4 L"]]},
+ {id:"ml",tag:["met","Metric → US"],title:"Milliliters & liters → US",head:["Metric","US measure","Fl oz"],rows:[
+  ["5 mL","1 tsp","0.17 fl oz"],["15 mL","1 Tbsp","0.5 fl oz"],["30 mL","2 Tbsp","1 fl oz"],["60 mL","1/4 cup","2 fl oz"],["100 mL","scant 1/2 cup","3.4 fl oz"],
+  ["125 mL","1/2 cup","4.2 fl oz"],["250 mL","1 cup + 1 Tbsp","8.5 fl oz"],["500 mL","2 cups + 2 Tbsp","16.9 fl oz"],["1 L","4 1/4 cups (about 1 qt)","33.8 fl oz"]]},
+ {id:"grams",tag:["met","Metric → US"],title:"Grams & kilograms → US",head:["Metric","Ounces","Pounds"],rows:[
+  ["10 g","0.35 oz",""],["25 g","0.9 oz",""],["50 g","1.8 oz",""],["100 g","3.5 oz","0.22 lb"],["200 g","7 oz","0.44 lb"],["250 g","8.8 oz","0.55 lb"],
+  ["500 g","17.6 oz","1.1 lb"],["750 g","26.5 oz","1.65 lb"],["1 kg","35.3 oz","2.2 lb"]]},
+ {id:"formulas",custom:"formulas",full:true,title:"Conversion formulas (any amount, either way)"},
+ {id:"tips",custom:"tips",full:true,title:"Measuring tips"}
+];
+function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;");}
+function renderCharts(){
+  var host=$("#charts"),jump=$("#jump");
+  T.forEach(function(t){
+    var sec=document.createElement("div");sec.className="sec"+(t.full?" full":"");
+    var h='<h3 id="s-'+t.id+'">'+(t.tag?'<span class="tag '+t.tag[0]+'">'+esc(t.tag[1])+'</span>':"")+esc(t.title)+'</h3>';
+    if(t.custom==="oven"){
+      h+='<div class="oven">'+t.data.map(function(d){return '<div><b>'+d[0]+'°F</b><span>'+d[1]+'°C</span></div>';}).join("")+'</div>';
+    }else if(t.custom==="formulas"){
+      h+='<div class="formulas">'+
+        '<div><h4 style="color:var(--vol)">Cups</h4><p>cups × 237 = mL</p><p>mL ÷ 237 = cups</p></div>'+
+        '<div><h4 style="color:var(--vol)">Fluid ounces</h4><p>fl oz × 29.6 = mL</p><p>mL ÷ 29.6 = fl oz</p></div>'+
+        '<div><h4 style="color:var(--wt)">Weight</h4><p>oz × 28.35 = g</p><p>g ÷ 28.35 = oz</p></div>'+
+        '<div><h4 style="color:var(--wet)">Temperature</h4><p>(°F − 32) × 5/9 = °C</p><p>°C × 9/5 + 32 = °F</p></div></div>';
+    }else if(t.custom==="tips"){
+      h+='<div class="tips"><p><b style="color:var(--vol)">Dry:</b> spoon into the cup and level it off. Don’t scoop or pack (except brown sugar).</p>'+
+        '<p><b style="color:var(--wet)">Wet:</b> use a clear measuring cup and read it at eye level.</p>'+
+        '<p><b style="color:var(--wt)">Weights are approximate.</b> For exact baking, a kitchen scale beats cups. 1 large egg ≈ 50 g.</p></div>';
+    }else{
+      h+='<div class="tw"><table><thead><tr>'+t.head.map(function(x){return '<th scope="col">'+esc(x)+'</th>';}).join("")+'</tr></thead><tbody>'+
+        t.rows.map(function(r){return '<tr>'+r.map(function(c){return '<td>'+esc(c)+'</td>';}).join("")+'</tr>';}).join("")+'</tbody></table></div>';
+    }
+    sec.innerHTML=h;host.appendChild(sec);
+    var a=document.createElement("a");a.href="#charts";a.textContent=t.id==="dry"?"Dry weights":t.id==="wet"?"Wet weights":t.title.replace(/ \(.*\)/,"").replace("Conversion formulas","Formulas");
+    a.addEventListener("click",function(e){e.preventDefault();var el=document.getElementById("s-"+t.id);if(el)el.scrollIntoView({behavior:"smooth",block:"start"});});
+    jump.appendChild(a);
+  });
+}
+
+/* ---------- tabs ---------- */
+function showTab(name){
+  if(["convert","ingredients","charts"].indexOf(name)<0) name="convert";
+  document.querySelectorAll("[data-tab]").forEach(function(b){b.setAttribute("aria-selected",b.dataset.tab===name?"true":"false");});
+  document.querySelectorAll("section.panel").forEach(function(p){p.hidden=(p.id!=="p-"+name);});
+}
+document.querySelectorAll("[data-tab]").forEach(function(b){
+  b.addEventListener("click",function(){showTab(b.dataset.tab);try{history.replaceState(null,"","#"+b.dataset.tab);}catch(e){}});
+});
+window.addEventListener("hashchange",function(){showTab(location.hash.slice(1));});
+
+/* ---------- wire up ---------- */
+document.querySelectorAll("#cat button").forEach(function(b){b.addEventListener("click",function(){setCat(b.dataset.cat);});});
+["#c-val","#c-from","#c-to"].forEach(function(s){$(s).addEventListener("input",renderConvert);$(s).addEventListener("change",renderConvert);});
+$("#c-swap").addEventListener("click",function(){
+  var f=$("#c-from").value,t=$("#c-to").value,v=parse($("#c-val").value,cat==="temp");
+  if(!isNaN(v)){$("#c-val").value=String(Number(convert(cat,v,f,t).toFixed(3)));}
+  $("#c-from").value=t;$("#c-to").value=f;renderConvert();
+});
+["#i-ing","#i-val","#i-unit"].forEach(function(s){$(s).addEventListener("input",renderIng);$(s).addEventListener("change",renderIng);});
+
+if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){});});}
+setCat("volume");renderIng();renderCharts();showTab(location.hash.slice(1));
+})();
+</script>
+</body>
+</html>
