@@ -2,7 +2,7 @@ import { Platform } from 'react-native';
 import * as Location from 'expo-location';
 import * as TaskManager from 'expo-task-manager';
 
-import { db, activeTrip, lastPoint, deleteTrip, getMeta, setMeta } from './db';
+import { db, activeTrip, lastPoint, deleteTrip, eraseEverything, getMeta, setMeta } from './db';
 import { haversine } from './geo';
 
 export const LOCATION_TASK = 'mileage-background-location';
@@ -293,4 +293,12 @@ export async function reconcile() {
   if (Date.now() - trip.last_moving_at > STOP_TIMEOUT_MS) {
     await closeTrip(trip.id, trip.ended_at ?? trip.last_moving_at);
   }
+}
+
+/** Stop tracking and wipe all trip data from the device. */
+export async function eraseAllData() {
+  if (await isTracking()) {
+    await Location.stopLocationUpdatesAsync(LOCATION_TASK);
+  }
+  await eraseEverything();
 }

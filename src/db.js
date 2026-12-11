@@ -118,3 +118,18 @@ export const countTripsBefore = async (cutoffMs) => {
   );
   return row?.n ?? 0;
 };
+
+/**
+ * Permanently erase every trip, route point and stored preference. Tracking must
+ * be stopped first (see tracking.js eraseAllData), or the background task could
+ * write a new fix mid-wipe.
+ */
+export async function eraseEverything() {
+  await db.withTransactionAsync(async () => {
+    await db.runAsync(`DELETE FROM points`);
+    await db.runAsync(`DELETE FROM trips`);
+    await db.runAsync(`DELETE FROM meta`);
+  });
+  // Reclaim the space so deleted rows can't be recovered from the file.
+  await db.execAsync(`VACUUM`);
+}

@@ -20,3 +20,7 @@ export const FREE_HISTORY_DAYS = 30;
 // Required by App Review for auto-renewing subscriptions. Replace with real pages.
 export const PRIVACY_URL = 'https://example.com/privacy';
 export const TERMS_URL = 'https://example.com/terms';
+
+// Where users reach you. App Review checks that support exists; the App Store
+// listing also needs a support URL. Leave empty to hide the row in Settings.
+export const SUPPORT_EMAIL = '';

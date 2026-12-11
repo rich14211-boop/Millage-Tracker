@@ -12,6 +12,8 @@ const HEADERS = [
   'Purpose',
   'Start location',
   'End location',
+  'Rate ($/mi)',
+  'Deduction',
 ];
 
 // Spreadsheet apps run any cell that starts with one of these as a formula, so a
@@ -31,26 +33,42 @@ const d = (ms) => new Date(ms);
 const dateOf = (ms) => d(ms).toLocaleDateString('en-US');
 const timeOf = (ms) => d(ms).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
 
-export function buildCsv(trips, { rate } = {}) {
-  const rows = trips.map((t) => [
-    dateOf(t.started_at),
-    timeOf(t.started_at),
-    t.ended_at ? timeOf(t.ended_at) : '',
-    metersToMiles(t.distance_meters).toFixed(1),
-    t.category === 'business' ? 'Business' : t.category === 'personal' ? 'Personal' : 'Unclassified',
-    t.purpose ?? '',
-    t.start_label ?? '',
-    t.end_label ?? '',
-  ]);
+/**
+ * `rateFor(trip)` returns dollars per mile for a trip, or nothing to leave the
+ * rate and deduction columns blank. Only business trips carry a deduction.
+ */
+export function buildCsv(trips, { rateFor } = {}) {
+  let businessMiles = 0;
+  let deduction = 0;
 
-  const businessMiles = trips
-    .filter((t) => t.category === 'business')
-    .reduce((sum, t) => sum + metersToMiles(t.distance_meters), 0);
+  const rows = trips.map((t) => {
+    // Work from the rounded figures the file shows, so miles × rate = deduction
+    // on every row and the rows add up to the total, to the cent.
+    const miles = Math.round(metersToMiles(t.distance_meters) * 10) / 10;
+    const isBusiness = t.category === 'business';
+    const rate = isBusiness && rateFor ? rateFor(t) : null;
+    const amount = rate != null ? Math.round(miles * rate * 100) / 100 : null;
+    if (isBusiness) businessMiles += miles;
+    if (amount != null) deduction += amount;
+
+    return [
+      dateOf(t.started_at),
+      timeOf(t.started_at),
+      t.ended_at ? timeOf(t.ended_at) : '',
+      miles.toFixed(1),
+      isBusiness ? 'Business' : t.category === 'personal' ? 'Personal' : 'Unclassified',
+      t.purpose ?? '',
+      t.start_label ?? '',
+      t.end_label ?? '',
+      rate != null ? rate.toFixed(3) : '',
+      amount != null ? amount.toFixed(2) : '',
+    ];
+  });
 
   const totals = [
     [],
     ['Business miles', '', '', businessMiles.toFixed(1)],
-    ...(rate ? [['Deduction at $' + rate.toFixed(3) + '/mi', '', '', (businessMiles * rate).toFixed(2)]] : []),
+    ...(rateFor ? [['Total deduction', '', '', '', '', '', '', '', '', deduction.toFixed(2)]] : []),
   ];
 
   return [HEADERS, ...rows, ...totals].map((r) => r.map(cell).join(',')).join('\r\n');

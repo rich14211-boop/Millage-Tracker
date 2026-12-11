@@ -142,8 +142,14 @@ end locations. That covers what a mileage log is expected to show. The two thing
 
 - **Fill in the purpose field.** A business trip with no stated purpose is the first thing an auditor
   questions. The Review tab prompts for it.
-- **The rate on the Export tab defaults to $0.70/mi and is editable.** The IRS resets the standard
-  mileage rate each year, so check the current figure on irs.gov rather than trusting the default.
+- **Each business trip is valued at the IRS standard rate in force on its date**, from the table in
+  `src/irsRates.js`. Rates can change mid-year (2026 went from 72.5¢ to 76¢ on July 1), so a single
+  rate would be wrong for any range that spans the change. Users who need a flat rate (an
+  employer's reimbursement rate) can set one in Settings.
+- **Update `src/irsRates.js` every December** when the IRS announces the next year's rate, and ship
+  an update. Trips past the table's last year use the latest rate, and the Export tab says so.
+- The CSV carries a rate and deduction per business trip, computed from the rounded miles shown, so
+  every row multiplies out and the rows sum to the total exactly.
 
 Reverse geocoding for street names happens in the foreground, on demand, when you open the Review
 tab. It needs a network connection; without one the trip still exports, just with blank location
@@ -159,7 +165,9 @@ columns.
 | `src/csv.js` | CSV building and share-sheet export |
 | `src/screens/` | Track, Review, and Export tabs |
 | `src/purchases.js`, `src/Paywall.js` | Subscription state and paywall |
-| `src/config.js` | Paywall settings, legal URLs |
+| `src/config.js` | Paywall settings, legal URLs, support email |
+| `src/irsRates.js`, `src/settings.js` | IRS rate table (update yearly) and user settings |
+| `src/screens/SettingsScreen.js` | Rate, subscription management, delete-all-data |
 | `app.config.js`, `eas.json` | App/store configuration and build profiles |
 
 ## If you ship it to the App Store

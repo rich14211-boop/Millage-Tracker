@@ -26,6 +26,8 @@ export function ProProvider({ children }) {
   const [isPro, setIsPro] = useState(false);
   const [ready, setReady] = useState(!configured);
   const [pkg, setPkg] = useState(null);
+  // Store page where the user can cancel or change plan, from RevenueCat.
+  const [managementURL, setManagementURL] = useState(null);
   // null when closed; otherwise the feature that triggered it, for the paywall headline.
   const [paywallReason, setPaywallReason] = useState(null);
   const showPaywall = useCallback((reason = 'default') => setPaywallReason(reason), []);
@@ -36,7 +38,10 @@ export function ProProvider({ children }) {
     if (!configured) return undefined;
     Purchases.configure({ apiKey });
 
-    const onUpdate = (info) => setIsPro(hasPro(info));
+    const onUpdate = (info) => {
+      setIsPro(hasPro(info));
+      setManagementURL(info?.managementURL ?? null);
+    };
     Purchases.addCustomerInfoUpdateListener(onUpdate);
 
     (async () => {
@@ -96,10 +101,11 @@ export function ProProvider({ children }) {
       closePaywall,
       simulated,
       priceString: pkg?.product?.priceString ?? FALLBACK_PRICE,
+      managementURL,
       purchase,
       restore,
     }),
-    [isPro, ready, simulated, pkg, purchase, restore, paywallReason, showPaywall, closePaywall]
+    [isPro, ready, simulated, pkg, managementURL, purchase, restore, paywallReason, showPaywall, closePaywall]
   );
 
   return <ProContext.Provider value={value}>{children}</ProContext.Provider>;

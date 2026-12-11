@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { tripsBetween } from '../db';
 import { metersToMiles } from '../geo';
 import { exportCsv } from '../csv';
+import { formatRate, irsRateFor, isBeyondKnownRates } from '../irsRates';
+import { loadSettings, rateForTrip } from '../settings';
 import { usePro } from '../purchases';
 import { c, t } from '../theme';
 
@@ -21,11 +23,11 @@ function ranges() {
   ];
 }
 
-export default function ExportScreen() {
+export default function ExportScreen({ onSettingsPress }) {
   const options = ranges();
   const [selected, setSelected] = useState(options[0]);
   const [businessOnly, setBusinessOnly] = useState(false);
-  const [rate, setRate] = useState('0.70');
+  const [settings, setSettings] = useState(null);
   const [trips, setTrips] = useState([]);
   const { isPro, showPaywall } = usePro();
 
@@ -38,13 +40,37 @@ export default function ExportScreen() {
     load();
   }, [load]);
 
+  useEffect(() => {
+    loadSettings().then(setSettings);
+  }, []);
+
   const sum = (predicate) =>
     trips.filter(predicate).reduce((n, x) => n + metersToMiles(x.distance_meters), 0);
 
   const business = sum((x) => x.category === 'business');
   const personal = sum((x) => x.category === 'personal');
   const unclassified = trips.filter((x) => !x.category).length;
-  const parsedRate = parseFloat(rate);
+
+  const businessTrips = trips.filter((x) => x.category === 'business');
+  const rateFor = settings ? (trip) => rateForTrip(trip, settings) : null;
+  // Same rounding as the CSV, so the on-screen figure matches the file.
+  const deduction = rateFor
+    ? businessTrips.reduce((n, x) => {
+        const miles = Math.round(metersToMiles(x.distance_meters) * 10) / 10;
+        return n + Math.round(miles * rateFor(x) * 100) / 100;
+      }, 0)
+    : 0;
+
+  // Which rates this range touches, e.g. "72.5¢ – 76¢" across the 2026 mid-year change.
+  const ratesUsed = [...new Set(businessTrips.map((x) => rateFor?.(x)))].filter((r) => r != null).sort((a, b) => a - b);
+  const rateLabel =
+    settings?.rateMode === 'custom'
+      ? `Your rate: ${formatRate(settings.customRate)} per mile`
+      : ratesUsed.length > 1
+        ? `IRS standard rates: ${ratesUsed.map(formatRate).join(' – ')} per mile, by trip date`
+        : `IRS standard rate: ${formatRate(ratesUsed[0] ?? irsRateFor(Date.now()))} per mile`;
+  const stale =
+    settings?.rateMode !== 'custom' && businessTrips.some((x) => isBeyondKnownRates(x.started_at));
 
   const run = async () => {
     if (!isPro) return showPaywall('export');
@@ -54,9 +80,7 @@ export default function ExportScreen() {
     }
     try {
       const stamp = new Date().toISOString().slice(0, 10);
-      await exportCsv(trips, `mileage-${selected.key}-${stamp}.csv`, {
-        rate: Number.isFinite(parsedRate) ? parsedRate : undefined,
-      });
+      await exportCsv(trips, `mileage-${selected.key}-${stamp}.csv`, { rateFor });
     } catch (e) {
       Alert.alert('Export failed', e?.message ?? 'The file could not be written.');
     }
@@ -96,26 +120,20 @@ export default function ExportScreen() {
       </View>
 
       <View style={s.card}>
-        <Text style={[t.body, { fontWeight: '600' }]}>Deduction estimate</Text>
-        <View style={[s.line, { marginTop: 12 }]}>
-          <View style={s.rateBox}>
-            <Text style={t.body}>$</Text>
-            <TextInput
-              style={[t.body, { minWidth: 60 }]}
-              value={rate}
-              onChangeText={setRate}
-              keyboardType="decimal-pad"
-            />
-            <Text style={t.meta}>per mile</Text>
-          </View>
-          <Text style={t.figure}>
-            ${(business * (Number.isFinite(parsedRate) ? parsedRate : 0)).toFixed(2)}
-          </Text>
+        <View style={s.line}>
+          <Text style={[t.body, { fontWeight: '600' }]}>Deduction estimate</Text>
+          <Text style={t.figure}>${deduction.toFixed(2)}</Text>
         </View>
-        <Text style={[t.meta, { marginTop: 10, lineHeight: 19 }]}>
-          Set this to the current IRS standard mileage rate — it changes every year, so check
-          irs.gov before you file.
-        </Text>
+        <Text style={[t.meta, { marginTop: 10, lineHeight: 19 }]}>{rateLabel}</Text>
+        {stale && (
+          <Text style={[t.meta, { marginTop: 8, lineHeight: 19, color: c.live }]}>
+            Some trips are after the latest IRS rate this version knows. Check irs.gov, or update
+            the app.
+          </Text>
+        )}
+        <Pressable onPress={onSettingsPress} hitSlop={8} style={{ marginTop: 10, alignSelf: 'flex-start' }}>
+          <Text style={[t.meta, { color: c.business, fontWeight: '600' }]}>Change rate in Settings</Text>
+        </Pressable>
       </View>
 
       <Pressable onPress={() => setBusinessOnly((v) => !v)} style={s.toggle}>
@@ -161,7 +179,6 @@ const s = StyleSheet.create({
   },
   line: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   rule: { height: 1, backgroundColor: c.hairline, marginVertical: 12 },
-  rateBox: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   toggle: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 4 },
   box: {
     width: 22,
