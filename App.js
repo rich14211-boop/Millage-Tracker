@@ -10,12 +10,16 @@ import './src/tracking';
 import StatusScreen from './src/screens/StatusScreen';
 import ReviewScreen from './src/screens/ReviewScreen';
 import ExportScreen from './src/screens/ExportScreen';
+import SettingsScreen from './src/screens/SettingsScreen';
+import Paywall from './src/Paywall';
+import { ProProvider } from './src/purchases';
 import { c, t } from './src/theme';
 
 const TABS = [
   { key: 'status', label: 'Track' },
   { key: 'review', label: 'Review' },
   { key: 'export', label: 'Export' },
+  { key: 'settings', label: 'Settings' },
 ];
 
 export default function App() {
@@ -23,13 +27,15 @@ export default function App() {
 
   return (
     <SafeAreaProvider>
+      <ProProvider>
       <SafeAreaView style={s.root}>
         <StatusBar barStyle="dark-content" />
 
         <View style={s.body}>
           {tab === 'status' && <StatusScreen onReviewPress={() => setTab('review')} />}
           {tab === 'review' && <ReviewScreen />}
-          {tab === 'export' && <ExportScreen />}
+          {tab === 'export' && <ExportScreen onSettingsPress={() => setTab('settings')} />}
+          {tab === 'settings' && <SettingsScreen />}
         </View>
 
         <View style={s.tabs}>
@@ -41,6 +47,8 @@ export default function App() {
           ))}
         </View>
       </SafeAreaView>
+      <Paywall />
+      </ProProvider>
     </SafeAreaProvider>
   );
 }

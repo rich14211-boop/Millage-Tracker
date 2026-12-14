@@ -33,3 +33,12 @@ GoogleService-Info.plist
 
 # Claude Code / editor local config
 .claude/
+
+# Local environment
+.env
+.env.local
+
+# Icon render output (copied into assets/)
+design/icon/*.svg
+design/icon/*.png
+!design/icon/preview.png
