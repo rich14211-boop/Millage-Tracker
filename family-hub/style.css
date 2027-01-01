@@ -1,0 +1,58 @@
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+body{font-family:Roboto,system-ui,sans-serif;background:#faf8f5;color:#2d2a26;display:flex;height:100vh;overflow:hidden}
+button,input,select{font:inherit;color:inherit}
+button{border:0;background:#fff;border-radius:12px;padding:10px 18px;min-height:46px;cursor:pointer;box-shadow:0 1px 3px #0002}
+button.on{background:#2d2a26;color:#fff}
+nav{width:112px;flex:none;background:#fff;border-right:1px solid #eee;display:flex;flex-direction:column;padding:10px}
+nav button{box-shadow:none;margin-bottom:8px;padding:12px 2px;font-size:15px}
+nav b{display:block;font-size:26px}
+main{flex:1;display:flex;flex-direction:column;min-width:0;padding:16px}
+header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap}
+#clock{font-size:38px;font-weight:300}
+#today,.muted{color:#847d74}
+#weather{font-size:24px}
+#people{display:flex;flex-wrap:wrap}
+.chip{border-radius:20px;padding:6px 14px;margin-left:8px;font-size:15px}
+#content{flex:1;overflow:auto;margin-top:12px}
+.bar{display:flex;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+.bar>*{margin-right:8px;margin-bottom:4px}
+.bar h2{font-weight:500;flex:1}
+.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-gap:8px}
+.week{min-height:calc(100% - 60px)}
+.day{background:#fff;border-radius:14px;padding:8px;min-height:90px;cursor:pointer;overflow:hidden}
+.day.now{box-shadow:inset 0 0 0 3px #e8825a}
+.day.other{opacity:.45}
+.day h3{font-size:15px;font-weight:500;margin-bottom:6px}
+.ev{border-radius:8px;padding:6px 8px;margin-bottom:5px;font-size:14px;cursor:pointer;word-wrap:break-word}
+.ev small{display:block;opacity:.75}
+.month .ev{padding:2px 6px;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.month .ev small{display:none}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));grid-gap:14px;align-items:start}
+.card{background:#fff;border-radius:16px;padding:14px}
+.card h3{margin-bottom:10px;border-radius:10px;padding:8px 12px;font-weight:500}
+.item{display:flex;align-items:center;border-bottom:1px solid #f0ece6}
+.item label{flex:1;display:flex;align-items:center;min-height:54px;font-size:18px;cursor:pointer}
+.item input{width:28px;height:28px;margin-right:12px;flex:none}
+.item.done span{text-decoration:line-through;opacity:.45}
+.item button{box-shadow:none;background:none;color:#847d74}
+.add{display:flex;margin-top:10px}
+.add input{flex:1;min-width:0;margin-right:8px}
+input,select{border:1px solid #ddd6cc;border-radius:10px;padding:10px;min-height:46px;background:#fff}
+#modal{position:fixed;top:0;right:0;bottom:0;left:0;background:#0006;display:flex;align-items:flex-start;justify-content:center;padding:24px;overflow:auto;z-index:2}
+#form{background:#fff;border-radius:18px;padding:20px;width:440px;max-width:100%}
+#form label{display:block;margin-top:10px;font-size:14px;color:#847d74}
+#form input,#form select{width:100%;color:#2d2a26}
+#form .bar{margin:16px 0 0}
+#dim{position:fixed;top:0;right:0;bottom:0;left:0;background:#000;opacity:.85;z-index:3;color:#fff;font-size:90px;font-weight:200;display:flex;align-items:center;justify-content:center}
+.row{display:flex;margin-bottom:8px}
+.row input[type=color]{width:60px;flex:none;margin:0 8px;padding:4px}
+@media(max-width:800px){
+ body{flex-direction:column-reverse}
+ nav{width:100%;flex-direction:row;padding:4px}
+ nav button{flex:1;margin:0;font-size:12px}
+ main{min-height:0;padding:10px}
+ #people,#today{display:none}
+ .week{grid-template-columns:1fr}
+ .month{grid-gap:3px}.month .day{padding:3px;min-height:70px}
+}
